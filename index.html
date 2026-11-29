@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mandate Evidence Readiness — Carbon Actual</title>
+<meta name="description" content="A fourteen-question diagnostic for merchants and payment processors taking agent-initiated orders. Scores the evidence you would need if an agent bought the wrong thing.">
+<style>
+:root{--ink:#12100e;--paper:#f7f4ee;--line:#d9d2c5;--accent:#7a1f1f;--muted:#6b6357}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Georgia,"Times New Roman",serif}
+.wrap{max-width:760px;margin:0 auto;padding:40px 22px 80px}
+header{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:26px}
+.kicker{font:600 11px/1.4 ui-sans-serif,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.15;margin:10px 0 8px;font-weight:400}
+.lede{color:var(--muted);font-size:17px;margin:0}
+.toggle{display:flex;gap:8px;margin:24px 0 8px;flex-wrap:wrap}
+.toggle button{font:600 13px/1 ui-sans-serif,system-ui,sans-serif;padding:11px 16px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;border-radius:2px}
+.toggle button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.role-note{font:13px/1.5 ui-sans-serif,system-ui,sans-serif;color:var(--muted);margin:6px 0 28px}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:22px 0 4px}
+legend{font:600 11px/1.4 ui-sans-serif,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);padding:0 8px 0 0}
+.q{margin:0 0 20px}
+.q p{margin:0 0 9px;font-size:16px}
+.opts{display:grid;gap:6px}
+label.opt{display:flex;gap:10px;align-items:flex-start;font:14px/1.45 ui-sans-serif,system-ui,sans-serif;color:#2a2620;background:#fff;border:1px solid var(--line);padding:9px 11px;border-radius:2px;cursor:pointer}
+label.opt:hover{border-color:var(--muted)}
+input[type=radio]{margin-top:2px;accent-color:var(--accent)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:28px 0 0}
+button.primary{font:600 14px/1 ui-sans-serif,system-ui,sans-serif;padding:15px 22px;background:var(--accent);color:#fff;border:1px solid var(--accent);cursor:pointer;border-radius:2px}
+button.ghost{font:600 14px/1 ui-sans-serif,system-ui,sans-serif;padding:15px 22px;background:transparent;color:var(--ink);border:1px solid var(--ink);cursor:pointer;border-radius:2px}
+#out{margin-top:30px}
+.card{border:1px solid var(--ink);background:#fff;padding:22px}
+.score{font:400 52px/1 Georgia,serif;margin:0}
+.band{font:600 12px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:6px 0 14px}
+.gaps{margin:14px 0 0;padding-left:20px}
+.gaps li{margin-bottom:12px}
+.gaps b{font-weight:600}
+.small{font:13px/1.5 ui-sans-serif,system-ui,sans-serif;color:var(--muted)}
+footer{margin-top:44px;border-top:1px solid var(--line);padding-top:16px;font:12px/1.6 ui-sans-serif,system-ui,sans-serif;color:var(--muted)}
+@media print{.toggle,.actions,footer{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">Carbon Actual &middot; Institute GPT</div>
+  <h1>Mandate Evidence Readiness</h1>
+  <p class="lede">Authorization to spend is not authorization to judge. When an agent buys the wrong thing, this is the evidence that decides who pays.</p>
+</header>
+
+<div class="toggle" role="group" aria-label="Which side are you on">
+  <button id="btn-merchant" aria-pressed="true">I am a merchant</button>
+  <button id="btn-psp" aria-pressed="false">I am a payment processor</button>
+</div>
+<p class="role-note" id="roleNote">Merchant view: you absorb the loss when a customer's agent orders something the customer never meant.</p>
+
+<form id="form"></form>
+
+<div class="actions">
+  <button class="primary" id="scoreBtn" type="button">Score my evidence</button>
+  <button class="ghost" id="mailBtn" type="button" disabled>Send the result to Institute GPT</button>
+</div>
+
+<div id="out" aria-live="polite"></div>
+
+<footer>
+  <p>This diagnostic measures the shape of your evidence, not your compliance, and it certifies nothing. It reflects publicly reported gaps in agent payment terms as of November 2026, including that delivery and returns remain with the merchant while loss from an agent's mistaken judgment has no agreed allocation. Nothing you type leaves this browser: no backend, no storage, no analytics. Carbon Actual, Lagos.</p>
+</footer>
+</div>
+
+<script>
+const QUESTIONS = [
+ {id:"m1",d:"Mandate",q:"Every agent-initiated purchase carries a written mandate: what may be bought, how much, from which merchant, and until when.",a:["No mandate exists; the agent acts on a prompt.","Some flows carry a mandate, usually the largest ones.","Every flow carries a mandate with amount, merchant scope and expiry."],e:"Mandate template plus one signed, dated example"},
+ {id:"m2",d:"Mandate",q:"The mandate records the instruction as the customer gave it, not a summary the agent produced afterwards.",a:["We store the agent's summary of what the customer wanted.","We store the original message for some channels.","We store the original instruction verbatim, per channel, per order."],e:"Intent capture schema with a worked example"},
+ {id:"m3",d:"Authority",q:"Spend limits are enforced by a control the agent cannot raise itself.",a:["The agent is told its limits in the prompt.","Limits are enforced at checkout for card payments only.","Limits are enforced server-side, and any change requires human approval."],e:"Control description plus a test showing a limit refused"},
+ {id:"m4",d:"Authority",q:"Merchant category and product restrictions are encoded, not left to the agent's judgment.",a:["The agent decides what is appropriate to buy.","A deny-list exists but is not enforced in code.","A category and product matrix is enforced and versioned."],e:"Restriction matrix, current version"},
+ {id:"m5",d:"Authority",q:"Mandate expiry and revocation take effect immediately on every channel.",a:["Revocation means asking the customer to stop.","Revocation works on one channel within a day.","Revocation is instant and tested across all channels."],e:"Revocation test log with timestamps"},
+ {id:"e1",d:"Evidence",q:"Each order stores what the agent actually saw at decision time: price, stock, delivery date, terms.",a:["We keep the order confirmation only.","We keep the product page as it looked at the time for some orders.","We keep a full decision snapshot per order."],e:"Decision snapshot schema"},
+ {id:"e2",d:"Evidence",q:"The evidence log is append-only and can be replayed without the agent's cooperation.",a:["Logs live in the agent platform, not with us.","We have logs but they can be edited by administrators.","Logs are append-only, hash-chained and replayable independently."],e:"Log architecture note plus a replay sample"},
+ {id:"e3",d:"Evidence",q:"You could reconstruct, months later, why this specific order was placed and against which instruction.",a:["Probably not without asking the customer.","For recent orders, yes; older ones are unreliable.","Yes, by order reference, with the instruction attached."],e:"Replay procedure, one page"},
+ {id:"d1",d:"Dispute",q:"Your rules say who absorbs the loss when the order was authorized but the agent's judgment was wrong.",a:["The question has not been decided.","It is handled case by case.","A written allocation rule covers it, including thresholds."],e:"Loss allocation clause"},
+ {id:"d2",d:"Dispute",q:"Your chargeback playbook treats agent error differently from an unauthorized transaction.",a:["All disputes follow one path.","Some agent cases are tagged, informally.","A distinct taxonomy exists with evidence requirements for each."],e:"Chargeback taxonomy mapped to evidence"},
+ {id:"d3",d:"Dispute",q:"Returns and delivery failures route to you without the customer losing their card protections.",a:["Unclear who handles returns for agent orders.","Returns route to us, but protections are undocumented.","Routing is documented and card protections are explicitly preserved."],e:"Returns routing map"},
+ {id:"g1",d:"Governance",q:"A human reviews any loss above a stated threshold before it is written off.",a:["Write-offs are automatic.","Review happens above a high threshold.","Every write-off above a published threshold is reviewed and recorded."],e:"Review threshold policy plus a sample record"}
+];
+
+const VARIANTS = {
+  merchant: [
+    {id:"x1",d:"Governance",q:"Your support desk can answer 'what was the agent told' in under five minutes.",a:["It would take days.","It takes a shift or two.","Under five minutes, from the order reference alone."],e:"Desk runbook for agent-order queries"},
+    {id:"x2",d:"Governance",q:"Your suppliers and logistics partners accept your mandate evidence as proof of instruction.",a:["We have never asked them.","Some accept it informally.","It is written into partner terms."],e:"Partner acceptance letter or clause"}
+  ],
+  psp: [
+    {id:"x1",d:"Onboarding",q:"Onboarding identifies the agent, not only the merchant, and binds it to an accountable party.",a:["We onboard merchants only.","We record agent names when disclosed.","Every agent is registered and bound to a named accountable party."],e:"Know-your-agent binding record"},
+    {id:"x2",d:"Onboarding",q:"Mandate verification runs before authorization and the result is stored with the transaction.",a:["Verification happens after settlement, if at all.","It runs before authorization for some merchants.","It runs before authorization and the verdict is stored per transaction."],e:"Pre-authorization verification trace"}
+  ]
+};
+
+const BANDS = [
+ {max:40,name:"Uninsured",line:"If an agent order goes wrong today, you are arguing from memory."},
+ {max:60,name:"Exposed",line:"You have fragments of proof. A determined customer or issuer will find the seam."},
+ {max:80,name:"Defensible",line:"You can show what was authorized and what was seen. The allocation rule is the weak point."},
+ {max:100,name:"Court-ready",line:"You could hand this file to an issuer, a regulator or a judge without rebuilding it."}
+];
+
+let variant = "merchant";
+const form = document.getElementById("form");
+
+function questions(){ return QUESTIONS.concat(VARIANTS[variant]); }
+
+function render(){
+  form.innerHTML = "";
+  let last = null;
+  questions().forEach((item, idx) => {
+    if(item.d !== last){
+      const fs = document.createElement("fieldset");
+      fs.innerHTML = `<legend>${item.d}</legend>`;
+      form.appendChild(fs);
+      last = item.d;
+    }
+    const fs = form.lastElementChild;
+    const div = document.createElement("div");
+    div.className = "q";
+    const name = `${variant}-${item.id}`;
+    div.innerHTML = `<p>${idx+1}. ${item.q}</p><div class="opts">` +
+      item.a.map((label, i) => `<label class="opt"><input type="radio" name="${name}" value="${i}" data-q="${item.id}"><span>${label}</span></label>`).join("") +
+      `</div>`;
+    fs.appendChild(div);
+  });
+  document.getElementById("out").innerHTML = "";
+  document.getElementById("mailBtn").disabled = true;
+}
+
+function setVariant(v){
+  variant = v;
+  document.getElementById("btn-merchant").setAttribute("aria-pressed", String(v==="merchant"));
+  document.getElementById("btn-psp").setAttribute("aria-pressed", String(v==="psp"));
+  document.getElementById("roleNote").textContent = v === "merchant"
+    ? "Merchant view: you absorb the loss when a customer's agent orders something the customer never meant."
+    : "Processor view: you authorize traffic whose intent you cannot see, and the mandate verdict has to be stored with the transaction.";
+  render();
+}
+
+document.getElementById("btn-merchant").onclick = () => setVariant("merchant");
+document.getElementById("btn-psp").onclick = () => setVariant("psp");
+
+let lastResult = null;
+
+document.getElementById("scoreBtn").onclick = () => {
+  const qs = questions();
+  let total = 0, answered = 0;
+  const gaps = [];
+  qs.forEach(item => {
+    const picked = document.querySelector(`input[name="${variant}-${item.id}"]:checked`);
+    if(picked){ answered++; total += Number(picked.value); }
+    else gaps.push(item);
+  });
+  if(answered < qs.length){
+    document.getElementById("out").innerHTML = `<div class="card"><p class="small">${qs.length - answered} question${qs.length-answered===1?"":"s"} still open. Answer them all and the score means something.</p></div>`;
+    return;
+  }
+  const max = qs.length * 2;
+  const pct = Math.round(total / max * 100);
+  const band = BANDS.find(b => pct <= b.max);
+  qs.forEach(item => {
+    const picked = document.querySelector(`input[name="${variant}-${item.id}"]:checked`);
+    if(Number(picked.value) < 2) gaps.push(item);
+  });
+  gaps.sort((a,b) => {
+    const av = Number(document.querySelector(`input[name="${variant}-${a.id}"]:checked`).value);
+    const bv = Number(document.querySelector(`input[name="${variant}-${b.id}"]:checked`).value);
+    return av - bv;
+  });
+  const top = gaps.slice(0,3);
+  lastResult = {pct, band, top, answered: qs.length};
+  document.getElementById("out").innerHTML = `
+    <div class="card">
+      <p class="score">${pct}<span style="font-size:20px">/100</span></p>
+      <p class="band">${band.name}</p>
+      <p style="margin:0 0 6px">${band.line}</p>
+      <p class="small" style="margin-top:14px">${variant === "merchant" ? "Merchant" : "Processor"} view &middot; ${qs.length} questions &middot; three weakest points below.</p>
+      <ol class="gaps">
+        ${top.map(g => `<li><b>${g.q}</b><br><span class="small">Artifact to produce: ${g.e}</span></li>`).join("")}
+      </ol>
+      <p class="small" style="margin-top:18px">Ladder: this test is free. A single-merchant pilot is NGN 2.5m. The full evidence pack is NGN 9.6m, and the monthly evidence retainer keeps it current.</p>
+    </div>`;
+  document.getElementById("mailBtn").disabled = false;
+};
+
+document.getElementById("mailBtn").onclick = () => {
+  if(!lastResult) return;
+  const body = [
+    "Mandate Evidence Readiness result",
+    "",
+    "View: " + (variant === "merchant" ? "merchant" : "payment processor"),
+    "Score: " + lastResult.pct + "/100 (" + lastResult.band.name + ")",
+    "",
+    "Three weakest points:",
+    ...lastResult.top.map((g,i) => (i+1) + ". " + g.q + " | artifact needed: " + g.e),
+    "",
+    "Institution:",
+    "Name and role:"
+  ].join("\n");
+  window.location.href = "mailto:institutegpt@gmail.com?subject=" +
+    encodeURIComponent("Mandate evidence readiness: " + lastResult.band.name + " (" + lastResult.pct + "/100)") +
+    "&body=" + encodeURIComponent(body);
+};
+
+render();
+</script>
+</body>
+</html>
